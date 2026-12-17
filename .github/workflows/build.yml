@@ -27,16 +27,48 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew && ./gradlew build
       - uses: actions/upload-artifact@v4
         with:
           name: PortalToggler
-          path: build/libs/*.jar
+          path: |
+            paper/build/libs/*.jar
+            fabric/build/libs/*.jar
+
+  # The Fabric jar is compiled against the oldest supported version. Make sure the code still
+  # compiles against every newer one, so a removed or renamed method is caught here.
+  fabric-compat:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - minecraft: '26.2'
+            fabric-api: '0.161.2+26.2'
+            loader: '0.20.1'
+          - minecraft: '26.3'
+            fabric-api: '0.169.4+26.3'
+            loader: '0.20.1'
+          - minecraft: '26.4'
+            fabric-api: '0.169.4+26.4'
+            loader: '0.20.1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: >-
+          chmod +x gradlew && ./gradlew :fabric:compileJava
+          -Pminecraft_version=${{ matrix.minecraft }}
+          -Pfabric_api_version=${{ matrix.fabric-api }}
+          -Pfabric_loader_version=${{ matrix.loader }}
 
   publish:
-    needs: build
+    needs: [build, fabric-compat]
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
     runs-on: ubuntu-latest
     steps:
@@ -54,14 +86,21 @@ jobs:
             VERSION="${GITHUB_REF_NAME#v}"
           fi
           test -n "$VERSION" || { echo "No version given"; exit 1; }
-          test -f "dist/PortalToggler-$VERSION.jar" || { echo "dist/PortalToggler-$VERSION.jar not found; version in build.gradle.kts must match"; ls dist; exit 1; }
+          for platform in paper fabric; do
+            test -f "dist/$platform/build/libs/PortalToggler-$platform-$VERSION.jar" || {
+              echo "PortalToggler-$platform-$VERSION.jar not found; mod_version in gradle.properties must match"
+              find dist -name '*.jar'
+              exit 1
+            }
+          done
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - uses: cloudnode-pro/modrinth-publish@v2   # check the repo's README for the current tag
+      - name: Publish Paper version
+        uses: cloudnode-pro/modrinth-publish@v2   # check the repo's README for the current tag
         with:
           token: ${{ secrets.MODRINTH_TOKEN }}
           project: ${{ vars.MODRINTH_PROJECT_ID }}
-          version: ${{ steps.v.outputs.version }}
+          version: ${{ steps.v.outputs.version }}+paper
           loaders: |-
             paper
             purpur
@@ -73,4 +112,21 @@ jobs:
             26.1.x
             26.2.x
             26.3.x
-          files: dist/PortalToggler-${{ steps.v.outputs.version }}.jar
+            26.4.x
+          files: dist/paper/build/libs/PortalToggler-paper-${{ steps.v.outputs.version }}.jar
+
+      # Must match "minecraft" in fabric/src/main/resources/fabric.mod.json.
+      - name: Publish Fabric version
+        uses: cloudnode-pro/modrinth-publish@v2
+        with:
+          token: ${{ secrets.MODRINTH_TOKEN }}
+          project: ${{ vars.MODRINTH_PROJECT_ID }}
+          version: ${{ steps.v.outputs.version }}+fabric
+          loaders: |-
+            fabric
+          game-versions: |-
+            26.1.2
+            26.2.x
+            26.3.x
+            26.4
+          files: dist/fabric/build/libs/PortalToggler-fabric-${{ steps.v.outputs.version }}.jar

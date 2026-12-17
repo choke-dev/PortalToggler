@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "dev.choke.portalToggler.fabric.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "BaseFireBlockMixin",
+    "EntityMixin",
+    "FireChargeItemMixin",
+    "FlintAndSteelItemMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
