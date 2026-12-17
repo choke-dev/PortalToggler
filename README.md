@@ -1,10 +1,17 @@
 # PortalToggler
 
-> A simple plugin to control Nether and End portal entry and creation on Paper/Spigot.
+> A simple plugin and mod to control Nether and End portal entry and creation on Paper and Fabric.
 
 ## Description
 
 PortalToggler lets server admins easily enable or disable Nether/End portal entry and creation. It's lightweight, easy to configure, and great for events, minigames, or any server that needs tight portal control.
+
+## Supported Versions
+
+| Platform | Minecraft | Notes |
+|----------|-----------|-------|
+| Paper (and forks such as Purpur) | 1.18.2 – 26.4 | One jar: `PortalToggler-paper-<version>.jar` |
+| Fabric | 26.1.2 – 26.4 | One jar: `PortalToggler-fabric-<version>.jar`. Requires [Fabric API](https://modrinth.com/mod/fabric-api) 0.149.0 or newer. Only needed on the server. |
 
 ## Features
 
@@ -120,6 +127,8 @@ reload-success: "<green>Configuration reloaded successfully!"
 
 ## Permissions
 
+On Fabric the same permissions are checked through Fabric API's permission API, with a colon after `portaltoggler` (for example `portaltoggler:admin` and `portaltoggler:bypass.enter.nether`). Without a permissions mod, only operators at level 4 have them.
+
 | Permission | Description | Default |
 |------------|-------------|---------|
 | `portaltoggler.admin` | Access to all plugin commands except `unlock` | op |
@@ -147,7 +156,13 @@ reload-success: "<green>Configuration reloaded successfully!"
 /pex group vip add portaltoggler.bypass.enter.nether
 ```
 
-## API for Developers
+## Fabric Differences
+
+- Config files are in `config/portaltoggler/` instead of `plugins/PortalToggler/`. They have the same format.
+- There is no developer API on Fabric yet, so `/portal unlock` is not available there.
+- Portal entry is checked as soon as a player or mob steps into the portal, so a blocked player never starts the portal animation.
+
+## API for Developers (Paper)
 
 Other plugins can temporarily disable a portal action. Locks are per plugin, in memory only (never written to `config.yml`), and released automatically when your plugin is disabled. Compile against the PortalToggler jar as `compileOnly` and add `softdepend: [PortalToggler]` (or `depend`) to your `plugin.yml`.
 
@@ -170,8 +185,7 @@ if (rsp != null) {
 
 ### Prerequisites
 
-- Java Development Kit (JDK) 21 or higher
-- Maven 3.x
+- Java Development Kit (JDK) 25 or higher
 - Git
 
 ### Build Steps
@@ -182,18 +196,23 @@ git clone https://github.com/chokedd/PortalToggler.git
 cd PortalToggler
 ```
 
-2. Build with Maven:
+2. Build with Gradle:
 ```bash
-mvn clean package
+./gradlew build
 ```
 
-3. The compiled JAR will be located in the `target` directory as `PortalToggler-1.0.jar`
+3. The jars are written to `paper/build/libs/PortalToggler-paper-<version>.jar` and `fabric/build/libs/PortalToggler-fabric-<version>.jar`.
 
-### Development Setup
+### Project Layout
 
-1. Import the project into your IDE as a Maven project
-2. Ensure your IDE is configured to use Java 21
-3. The project uses the Paper API 1.21.4 (automatically downloaded by Maven)
+- `common/`: logic shared by both platforms (config, messages, commands, portal rules, locks). Compiled for Java 17 against the Adventure version in Paper 1.18.2, so the Paper jar keeps running there.
+- `paper/`: the Paper plugin and its public API, compiled against the Paper 1.18.2 API.
+- `fabric/`: the Fabric mod, compiled against Minecraft 26.1.2 with Mojang's names (no remapping).
+
+To check the Fabric code still compiles on a newer version, override the versions in `gradle.properties`, for example:
+```bash
+./gradlew :fabric:compileJava -Pminecraft_version=26.4 -Pfabric_api_version=0.169.4+26.4 -Pfabric_loader_version=0.20.1
+```
 
 ## Use Cases
 
