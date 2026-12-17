@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "portaltoggler",
+  "version": "${version}",
+  "name": "PortalToggler",
+  "description": "Toggle nether and end portal entry and creation.",
+  "authors": ["chokedd"],
+  "contact": {
+    "sources": "https://github.com/chokedd/PortalToggler",
+    "issues": "https://github.com/chokedd/PortalToggler/issues"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.choke.portalToggler.fabric.PortalTogglerFabric"]
+  },
+  "mixins": ["portaltoggler.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": ">=26.1.2 <=26.4",
+    "java": ">=25",
+    "fabric-api": ">=0.149.0"
+  }
+}
